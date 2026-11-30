@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一年 259 万的日志费，Splunk 用户正在搬家</title>
+</head>
+<body style="margin:0;padding:0;background:#ffffff;">
+<div style="max-width:677px;margin:0 auto;padding:0 8px;background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue',sans-serif;">
+
+<!-- 头图深色卡 -->
+<section style="width:87%;margin:18px auto 0 auto;box-sizing:border-box;background:linear-gradient(135deg,#0b0e1a,#1a0f2e);border-radius:12px;padding:28px 24px;text-align:left;">
+  <p style="text-align:left;margin:0 0 14px 0;font-size:13px;letter-spacing:3px;color:#f0b429;font-weight:bold;">平替迁移 · 日志篇</p>
+  <p style="text-align:left;margin:0 0 8px 0;font-size:24px;line-height:1.5;color:#f0f6fc;font-weight:bold;">一年 259 万的日志费，<br>Splunk 用户正在搬家</p>
+  <p style="text-align:left;margin:0;font-size:13px;color:#8b949e;">Splunk → VictoriaLogs 平替迁移实操（成本账 + 三板斧 + 回滚）</p>
+</section>
+
+<!-- 开头：冲突句 → 人话 → 比喻 → 权威引用 -->
+<p style="text-align:left;margin:22px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">日志圈有个按字收费的行当：你往里灌的每一 GB，都算钱。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">Splunk 官网挂牌价写着：<strong style="color:#cf222e;">每 ingested GB 每月 150 美元起，按年签</strong>。一家日均 200 GB 的公司，光日志这一项一年就是 36 万美元，约 259 万人民币——这还没算 Enterprise Security 那张单独的账单。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">说句人话：在 Splunk 的世界里，日志是奢侈品，你的好奇心按 GB 计费。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">打个饭桌上的比方：你家监控录像按帧收费，看得越多付得越多——于是你不敢多看，等出了事想回放，才发现上周的录像根本没舍得录。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">第三方成本分析的共同观察是：Splunk 是市场上<strong>每 GB 最贵的日志平台</strong>，企业折扣价也常年是同类的好几倍。而它真正的护城河，是 SPL 查询语言、仪表盘和通用信息模型把客户锁得死死的——搬家难，才敢年年涨价。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">好消息是：这把锁，正在被一个开源项目拆开。</p>
+
+<!-- 01 认识新家 -->
+<p style="text-align:left;margin:28px 0 0 0;padding:0 8px;"><span style="font-size:32px;font-weight:700;letter-spacing:1px;color:rgb(255,104,39);">01</span><span style="font-size:20px;font-weight:bold;color:#1f2328;margin-left:8px;">认识新家：一年 259 万 vs 0 授权费</span></p>
+<p style="text-align:left;margin:14px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">VictoriaLogs，VictoriaMetrics 团队的日志库。GitHub API 实时口径：2,565 星、220 fork、Apache-2.0，单节点和集群两个版本都开源免费；2025 年 7 月才建仓，一年多冲到 3k 量级，最新版 v1.55.0 三天前刚发，写稿时仓库前两天还在 push——正是上升期的样子。</p>
+<p style="text-align:left;margin:10px 0 4px 0;text-align:center;"><img src="https://gcore.jsdelivr.net/gh/tomlen045/vlogs-migration-article@e5b4e10/shots/src_vl_og.png" alt="官方横幅" style="width:87%;display:block;margin:0 auto;border-radius:8px;"></p>
+<p style="text-align:center;margin:4px 0 0 0;font-size:14px;color:#57606a;padding:0 8px;">▲ 官方横幅：Fast and easy to use database for logs（星数以 GitHub API 实时值为准）</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">先把账摊开。Splunk 牌价 200GB/天 ingest 按年签 = <strong style="color:#cf222e;">$360,000/年（约 ¥259 万）</strong>；VictoriaLogs 授权费这一行直接不存在：</p>
+<p style="text-align:left;margin:10px 0 4px 0;text-align:center;"><img src="https://gcore.jsdelivr.net/gh/tomlen045/vlogs-migration-article@e5b4e10/shots/01_cost_bill.png" alt="成本账" style="width:87%;display:block;margin:0 auto;border-radius:8px;"></p>
+<p style="text-align:center;margin:4px 0 0 0;font-size:14px;color:#57606a;padding:0 8px;">▲ Splunk $150/GB/月为官网挂牌价，实际成交有 40-70% 折扣，但折后仍是六位数美元起步</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">轻不轻？我在自己 Mac 上拉了官方 v1.55.0 单二进制实测：启动 0.011 秒，进程内存 27.9 MB。很多日志库空载就要吃 1-2 GB——VL 把「能塞进任何一台闲置小机器」做成了产品特性。</p>
+<p style="text-align:left;margin:10px 0 4px 0;text-align:center;"><img src="https://gcore.jsdelivr.net/gh/tomlen045/vlogs-migration-article@e5b4e10/shots/03_bench.png" alt="轻量实测" style="width:87%;display:block;margin:0 auto;border-radius:8px;"></p>
+<p style="text-align:center;margin:4px 0 0 0;font-size:14px;color:#57606a;padding:0 8px;">▲ 本机实测：启动 0.011 秒、RSS 27.9MB（空载口径，生产量级按官方容量文档规划）</p>
+
+<!-- 02 怎么装 -->
+<p style="text-align:left;margin:28px 0 0 0;padding:0 8px;"><span style="font-size:32px;font-weight:700;letter-spacing:1px;color:rgb(255,104,39);">02</span><span style="font-size:20px;font-weight:bold;color:#1f2328;margin-left:8px;">怎么装：三条路，30 秒选一条</span></p>
+<p style="text-align:left;margin:14px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;"><strong>路线 A·单二进制（本机实测通过）</strong>：11.7MB 压缩包，解压即用，一个文件就是整个数据库。Mac（ARM/Intel）、Linux、Windows 官方都出包：</p>
+<section style="width:87%;margin:10px auto;box-sizing:border-box;background:#0d1117;border-radius:8px;padding:14px 16px;text-align:left;"><p style="text-align:left;margin:0;font-size:13px;line-height:1.8em;color:#3fb950;white-space:pre-wrap;font-family:Menlo,monospace;">curl -LO https://github.com/VictoriaMetrics/VictoriaLogs/releases/download/v1.55.0/victoria-logs-darwin-arm64-v1.55.0.tar.gz
+tar xzf victoria-logs-darwin-arm64-v1.55.0.tar.gz
+./victoria-logs-prod -storageDataPath=./vldata
+# 日内瓦提醒：github 直连慢的话，把域名换成 ghfast.top 前缀 mirror</p></section>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;"><strong>路线 B·Docker（命令照抄官方文档；国内环境把镜像域换成你的加速源）</strong>：</p>
+<section style="width:87%;margin:10px auto;box-sizing:border-box;background:#0d1117;border-radius:8px;padding:14px 16px;text-align:left;"><p style="text-align:left;margin:0;font-size:13px;line-height:1.8em;color:#3fb950;white-space:pre-wrap;font-family:Menlo,monospace;">docker run --rm -it -p 9428:9428 \
+  -v ./victoria-logs-data:/victoria-logs-data \
+  docker.io/victoriametrics/victoria-logs:v1.55.0 \
+  -storageDataPath=victoria-logs-data</p></section>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;"><strong>路线 C·Helm/K8s</strong>：官方 chart 一条 helm install 拉起单节点或集群版，适合已经跑在 K8s 上的团队。三条路 30 秒选择法：先本地试味道选 A；单机生产选 B；已有容器平台选 C。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">装完浏览器打开 <strong>http://localhost:9428</strong>——Web UI、查询、统计全在里面，VM 系产品「起得快」的传统艺能。</p>
+
+<!-- 03 怎么用 -->
+<p style="text-align:left;margin:28px 0 0 0;padding:0 8px;"><span style="font-size:32px;font-weight:700;letter-spacing:1px;color:rgb(255,104,39);">03</span><span style="font-size:20px;font-weight:bold;color:#1f2328;margin-left:8px;">怎么用：ES 格式直灌 + LogsQL 查询（全部实测）</span></p>
+<p style="text-align:left;margin:14px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">这是搬家最值钱的设计：<strong>VictoriaLogs 原生吃 Elasticsearch / OpenSearch 的 Bulk API 格式</strong>——`/insert/elasticsearch/_bulk` 端点直接收 NDJSON。Filebeat、Logstash、Vector、Syslog、Splunk 采集器、OpenTelemetry、连夜莺都在官方支持列表里。你原来喂 ES 的管线，改个端点地址就能喂它。</p>
+<p style="text-align:left;margin:10px 0 4px 0;text-align:center;"><img src="https://gcore.jsdelivr.net/gh/tomlen045/vlogs-migration-article@e5b4e10/shots/02_commands.png" alt="实测命令" style="width:87%;display:block;margin:0 auto;border-radius:8px;"></p>
+<p style="text-align:center;margin:4px 0 0 0;font-size:14px;color:#57606a;padding:0 8px;">▲ 2026-11-30 本机 v1.55.0 全流程实测：摄取 3 条 → 201 → 查询命中</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">查询语言 LogsQL 也不难：全文检索直接打单词，字段过滤用 `字段名:词`。三个最常用的，够你跑起第一天：</p>
+<section style="width:87%;margin:10px auto;box-sizing:border-box;background:#0d1117;border-radius:8px;padding:14px 16px;text-align:left;"><p style="text-align:left;margin:0;font-size:13px;line-height:1.8em;color:#3fb950;white-space:pre-wrap;font-family:Menlo,monospace;">error                     # 全文搜 _msg 分词
+level:error               # 字段过滤
+host.name:demo-01 AND error   # 组合条件</p></section>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">Web UI 自带「explore JSON 字段」视图，灌进去的字段自动列出可点的过滤值——从「日志一堆」到「点两下定位到某台机器的某个报错」，不用先建索引再建映射，这是它对比 ES 最省心的一段。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">统计面板同理：`/select/logsql/hits` 按时间桶数命中量，配 Grafana 的 VictoriaLogs 插件就能出看板——官方还有在线 Playground，不装先玩。</p>
+
+<!-- 04 避坑 -->
+<p style="text-align:left;margin:28px 0 0 0;padding:0 8px;"><span style="font-size:32px;font-weight:700;letter-spacing:1px;color:rgb(255,104,39);">04</span><span style="font-size:20px;font-weight:bold;color:#1f2328;margin-left:8px;">搬家三板斧 + 这些坑，官方没细说</span></p>
+<p style="text-align:left;margin:14px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;"><strong>第一板斧：并线双跑。</strong>把新采集器（或现有 Logstash/Vector 输出）指向 VL 的 `_bulk` 端点，老 Splunk 不动。跑两周，同样的日志进两个库，查询对一遍、字段对一遍——这是灰度，不是切换。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;"><strong>第二板斧：历史数据各回各家。</strong>Splunk 里的历史索引按保留期自然过期；确要抢救的冷数据，导出成 JSON 行灌进 VL 的 JSON stream API（官方有 datadloader 类工具与文档）。大多数团队的现实选择是：老的让它老，新的进新家。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;"><strong>第三板斧：仪表盘重写而不是移植。</strong>SPL 查询没有自动翻译器，官方给的是 SQL→LogsQL、LogQL→LogsQL 两张换算表——Splunk SPL 不在表里，这部分是真实的人工成本，按「每个重要看板半天」估。</p>
+<p style="text-align:left;margin:14px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;"><strong>这些坑，官方没细说：</strong></p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;"><strong>坑一，全文搜索的字段陷阱。</strong>裸单词只搜 `_msg` 字段的分词；你自定义字段里的词必须写 `level:error`。实测第一查就翻车：`error` 查不到 `level:"error"` 的记录。所有查询按 `字段:值` 写是最佳实践。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;"><strong>坑二，时间戳字段别偷懒。</strong>Bulk 格式里 `_time:"0"` 表示「用服务器当前时间」——批量补灌历史日志时全变同一时刻。历史回灌必须显式带每条的原始时间。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;"><strong>坑三，Docker 镜像没有 curl。</strong>官方镜像故意裁掉了 curl/wget，容器内健康检查要用 `-healthcheck` 命令行参数，别照抄通用模板。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;"><strong>坑四，报错自救。</strong>摄取返回 400 时先查两处：时间戳格式（RFC3339 或 Unix 秒）、`_msg` 字段是否存在。官方文档的 troubleshooting 页面有完整对照表。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;"><strong>坑五，回滚预案。</strong>双跑期内老 Splunk 一直在线，出问题把采集端点改回旧地址就是回滚，分钟级。这也是双跑的意义：切换不可怕，不可回退才可怕。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;"><strong>坑六，国内拉镜像。</strong>Docker Hub 直连不稳时，用你环境里现成的镜像加速域改写镜像地址；GitHub release 直连慢时套 ghfast.top 前缀——两条都是国内日常操作，不必硬刚原始域名。</p>
+
+<!-- 缺陷披露 -->
+<p style="text-align:left;margin:28px 0 0 0;padding:0 8px;"><span style="font-size:20px;font-weight:bold;color:#1f2328;">这些团队，我劝你别搬</span></p>
+<p style="text-align:left;margin:14px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">吹完泼冷水。下面几类团队搬过去大概率后悔：</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">① <strong>重度依赖 SPL 高级分析（join、transaction、predict）的</strong>：LogsQL 没有 SPL 的事务/预测等价物，靠这套吃饭的 SOC 团队搬走等于换技能树。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">② <strong>把 Enterprise Security 当主产品用的</strong>：ES 的关联分析、威胁 hunts、合规报表在 VL 生态没有开箱等价物，要自己拿告警规则和看板重建。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">③ <strong>需要审计级「谁看过哪条日志」的</strong>：商业 SIEM 的审计链路在开源栈里要自己补，金融/政府合规团队先过法务再动。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">④ <strong>没有专职运维的</strong>：省的是许可费，付的是人时——升级、备份、容量规划、告警自维护都是活。SaaS 的贵，有一半在买「不用管」。</p>
+
+<!-- 黄卡 -->
+<section style="width:87%;margin:18px auto;box-sizing:border-box;background:#fff8c5;border-radius:8px;padding:16px 18px;text-align:left;">
+<p style="text-align:left;margin:0;font-size:15px;line-height:1.9em;color:#9a6700;"><strong>一句大实话：</strong>「省 259 万」省的是许可费，不是总成本。仪表盘要重写、SPL 技能要换、两周双跑要人盯。这三样都排得出人手，这场搬家才成立；排不出，先去找 Splunk 销售谈折扣——那也是胜利。</p>
+</section>
+
+<!-- 金句暗卡 -->
+<section style="width:87%;margin:18px auto;box-sizing:border-box;background:#0d1117;border-radius:8px;padding:20px 22px;text-align:left;">
+<p style="text-align:left;margin:0;font-size:17px;line-height:2em;color:#e6edf3;">按 GB 计费的日志平台，本质上是在对你的好奇心征税。<strong style="color:#f0b429;">税交得越多，你越不敢看数据</strong>——而日志的全部价值，恰恰在于出事那天你敢不敢回放。</p>
+</section>
+
+<!-- 阅读原文绿卡 -->
+<section style="width:87%;margin:18px auto;box-sizing:border-box;background:#ddf4e4;border-radius:8px;padding:16px 18px;text-align:center;">
+<p style="text-align:center;margin:0;font-size:15px;line-height:1.9em;color:#1a7f37;"><strong>本文主角：VictoriaLogs</strong><br>docs.victoriametrics.com/victorialogs · Apache-2.0<br><strong style="color:#116329;">点「阅读原文」直达 GitHub 仓库。</strong></p>
+</section>
+
+<!-- 互动钩子 -->
+<p style="text-align:left;margin:22px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">平替迁移系列已经写过对象存储（MinIO→RustFS）、搜索引擎（Elasticsearch→OpenSearch）、缓存（Redis→Valkey）、密钥管理（Vault→OpenBaaS）、监控（Datadog→夜莺全家桶）。</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">下一个想看哪个商业产品的搬家实操？Splunk SIEM 检测规则怎么平移？PagerDuty？还是 New Relic？</p>
+<p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">评论区点菜，<strong>点赞最高的下期拆</strong>。</p>
+
+<!-- 关注卡 -->
+<section style="width:87%;margin:22px auto 30px auto;box-sizing:border-box;background:#f6f8fa;border:1px solid #d0d7de;border-radius:8px;padding:16px 18px;text-align:center;">
+<p style="text-align:center;margin:0;font-size:15px;line-height:1.9em;color:#57606a;">我是小薅薅 · 每天一个能带走的技术方案<br><strong style="color:#1f2328;">关注我，搬家路上少踩坑。</strong></p>
+</section>
+
+</div>
+</body>
+</html>
