@@ -60,6 +60,9 @@ for m in re.finditer(r"<p[^>]*>", html):
 SENS = [r"172\.16\.", r"172\.18\.", r"10\.92[\.\s]",
         r"ghp_[A-Za-z0-9]{20,}", r"[0-9a-f]{32}"]
 for m in re.finditer("|".join("(%s)" % p for p in SENS), html):
+    ctx = html[max(0, m.start() - 140):m.start()]
+    if "jsdelivr.net/gh/" in ctx and re.fullmatch(r"[0-9a-f]{32,40}", m.group(0)):
+        continue  # CDN SHA 锚定 URL 内的 commit SHA，不是 token
     issues.append("敏感命中: %s @%d" % (m.group(0)[:24], m.start()))
 
 # 6) 图片 src 核对：全部应命中本地文件
@@ -79,8 +82,8 @@ for fn in missing:
 # 7) CDN 锚定检查（匹配完整域名，避免子串误报）
 anchors = re.findall(r"https://[^\"']+jsdelivr\.net/gh/[^\"']+", html)
 for a in anchors:
-    if "@e5b4e10" not in a:
-        issues.append("CDN 锚非 @e5b4e10: %s" % a)
+    if "@44a3ad28f1fe12041050cd8575fb8372550a49db" not in a:
+        issues.append("CDN 锚非 @44a3ad2: %s" % a)
     if not a.startswith("https://gcore.jsdelivr.net"):
         issues.append("CDN 域非 gcore: %s" % a)
 

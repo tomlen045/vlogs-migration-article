@@ -26,13 +26,13 @@
 <!-- 01 认识新家 -->
 <p style="text-align:left;margin:28px 0 0 0;padding:0 8px;"><span style="font-size:32px;font-weight:700;letter-spacing:1px;color:rgb(255,104,39);">01</span><span style="font-size:20px;font-weight:bold;color:#1f2328;margin-left:8px;">认识新家：一年 259 万 vs 0 授权费</span></p>
 <p style="text-align:left;margin:14px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">VictoriaLogs，VictoriaMetrics 团队的日志库。GitHub API 实时口径：2,565 星、220 fork、Apache-2.0，单节点和集群两个版本都开源免费；2025 年 7 月才建仓，一年多冲到 3k 量级，最新版 v1.55.0 三天前刚发，写稿时仓库前两天还在 push——正是上升期的样子。</p>
-<p style="text-align:left;margin:10px 0 4px 0;text-align:center;"><img src="https://gcore.jsdelivr.net/gh/tomlen045/vlogs-migration-article@e5b4e10/shots/src_vl_og.png" alt="官方横幅" style="width:87%;display:block;margin:0 auto;border-radius:8px;"></p>
+<p style="text-align:left;margin:10px 0 4px 0;text-align:center;"><img src="https://gcore.jsdelivr.net/gh/tomlen045/vlogs-migration-article@44a3ad28f1fe12041050cd8575fb8372550a49db/shots/src_vl_og.png" alt="官方横幅" style="width:87%;display:block;margin:0 auto;border-radius:8px;"></p>
 <p style="text-align:center;margin:4px 0 0 0;font-size:14px;color:#57606a;padding:0 8px;">▲ 官方横幅：Fast and easy to use database for logs（星数以 GitHub API 实时值为准）</p>
 <p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">先把账摊开。Splunk 牌价 200GB/天 ingest 按年签 = <strong style="color:#cf222e;">$360,000/年（约 ¥259 万）</strong>；VictoriaLogs 授权费这一行直接不存在：</p>
-<p style="text-align:left;margin:10px 0 4px 0;text-align:center;"><img src="https://gcore.jsdelivr.net/gh/tomlen045/vlogs-migration-article@e5b4e10/shots/01_cost_bill.png" alt="成本账" style="width:87%;display:block;margin:0 auto;border-radius:8px;"></p>
+<p style="text-align:left;margin:10px 0 4px 0;text-align:center;"><img src="https://gcore.jsdelivr.net/gh/tomlen045/vlogs-migration-article@44a3ad28f1fe12041050cd8575fb8372550a49db/shots/01_cost_bill.png" alt="成本账" style="width:87%;display:block;margin:0 auto;border-radius:8px;"></p>
 <p style="text-align:center;margin:4px 0 0 0;font-size:14px;color:#57606a;padding:0 8px;">▲ Splunk $150/GB/月为官网挂牌价，实际成交有 40-70% 折扣，但折后仍是六位数美元起步</p>
 <p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">轻不轻？我在自己 Mac 上拉了官方 v1.55.0 单二进制实测：启动 0.011 秒，进程内存 27.9 MB。很多日志库空载就要吃 1-2 GB——VL 把「能塞进任何一台闲置小机器」做成了产品特性。</p>
-<p style="text-align:left;margin:10px 0 4px 0;text-align:center;"><img src="https://gcore.jsdelivr.net/gh/tomlen045/vlogs-migration-article@e5b4e10/shots/03_bench.png" alt="轻量实测" style="width:87%;display:block;margin:0 auto;border-radius:8px;"></p>
+<p style="text-align:left;margin:10px 0 4px 0;text-align:center;"><img src="https://gcore.jsdelivr.net/gh/tomlen045/vlogs-migration-article@44a3ad28f1fe12041050cd8575fb8372550a49db/shots/03_bench.png" alt="轻量实测" style="width:87%;display:block;margin:0 auto;border-radius:8px;"></p>
 <p style="text-align:center;margin:4px 0 0 0;font-size:14px;color:#57606a;padding:0 8px;">▲ 本机实测：启动 0.011 秒、RSS 27.9MB（空载口径，生产量级按官方容量文档规划）</p>
 
 <!-- 02 怎么装 -->
@@ -53,7 +53,7 @@ tar xzf victoria-logs-darwin-arm64-v1.55.0.tar.gz
 <!-- 03 怎么用 -->
 <p style="text-align:left;margin:28px 0 0 0;padding:0 8px;"><span style="font-size:32px;font-weight:700;letter-spacing:1px;color:rgb(255,104,39);">03</span><span style="font-size:20px;font-weight:bold;color:#1f2328;margin-left:8px;">怎么用：ES 格式直灌 + LogsQL 查询（全部实测）</span></p>
 <p style="text-align:left;margin:14px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">这是搬家最值钱的设计：<strong>VictoriaLogs 原生吃 Elasticsearch / OpenSearch 的 Bulk API 格式</strong>——`/insert/elasticsearch/_bulk` 端点直接收 NDJSON。Filebeat、Logstash、Vector、Syslog、Splunk 采集器、OpenTelemetry、连夜莺都在官方支持列表里。你原来喂 ES 的管线，改个端点地址就能喂它。</p>
-<p style="text-align:left;margin:10px 0 4px 0;text-align:center;"><img src="https://gcore.jsdelivr.net/gh/tomlen045/vlogs-migration-article@e5b4e10/shots/02_commands.png" alt="实测命令" style="width:87%;display:block;margin:0 auto;border-radius:8px;"></p>
+<p style="text-align:left;margin:10px 0 4px 0;text-align:center;"><img src="https://gcore.jsdelivr.net/gh/tomlen045/vlogs-migration-article@44a3ad28f1fe12041050cd8575fb8372550a49db/shots/02_commands.png" alt="实测命令" style="width:87%;display:block;margin:0 auto;border-radius:8px;"></p>
 <p style="text-align:center;margin:4px 0 0 0;font-size:14px;color:#57606a;padding:0 8px;">▲ 2026-11-30 本机 v1.55.0 全流程实测：摄取 3 条 → 201 → 查询命中</p>
 <p style="text-align:left;margin:10px 0 0 0;font-size:17px;line-height:2em;letter-spacing:0.034em;color:#333333;padding:0 8px;">查询语言 LogsQL 也不难：全文检索直接打单词，字段过滤用 `字段名:词`。三个最常用的，够你跑起第一天：</p>
 <section style="width:87%;margin:10px auto;box-sizing:border-box;background:#0d1117;border-radius:8px;padding:14px 16px;text-align:left;"><p style="text-align:left;margin:0;font-size:13px;line-height:1.8em;color:#3fb950;white-space:pre-wrap;font-family:Menlo,monospace;">error                     # 全文搜 _msg 分词
